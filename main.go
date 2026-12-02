@@ -1,0 +1,121 @@
+package main
+
+import (
+	"bytes"
+	"flag"
+	"fmt"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/alecthomas/chroma/v2"
+	"github.com/alecthomas/chroma/v2/formatters/html"
+	"github.com/alecthomas/chroma/v2/lexers"
+)
+
+var buildDate = time.Now()
+
+func lexerName(p string) string {
+	l := lexers.Match(filepath.Base(p))
+	if l == nil {
+		return ""
+	}
+	return l.Config().Name
+}
+
+func quickHighlight(lang, src string) (string, error) {
+	var l chroma.Lexer
+	if lang != "" {
+		l = lexers.Get(lang)
+	}
+	if l == nil {
+		l = lexers.Fallback
+	}
+	l = chroma.Coalesce(l)
+	it, err := l.Tokenise(nil, src)
+	if err != nil {
+		return "", err
+	}
+	var buf bytes.Buffer
+	f := html.New(html.WithClasses(true), html.WithLineNumbers(true), html.LineNumbersInTable(true))
+	if err := f.Format(&buf, stylesGet(), it); err != nil {
+		return "", err
+	}
+	return buf.String(), nil
+}
+
+func main() {
+	out := flag.String("out", "www", "output directory")
+	cfg := flag.String("repos", "repos.tsv", "repo list: name<TAB>path<TAB>description")
+	site := flag.String("site", "Code", "site title")
+	clone := flag.String("clone", "https://public.omerduran.dev/omer/{repo}.git", "clone URL template")
+	flag.Parse()
+
+	r := &Renderer{out: *out, site: *site, byName: map[string]*Repo{}}
+	b, err := os.ReadFile(*cfg)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "config:", err)
+		os.Exit(1)
+	}
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimRight(line, "\r")
+		if strings.TrimSpace(line) == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		f := strings.Split(line, "\t")
+		if len(f) < 2 {
+			continue
+		}
+		repo := &Repo{Name: f[0], Path: f[1]}
+		if len(f) > 2 {
+			repo.Desc = f[2]
+		}
+		repo.Branch = detectBranch(repo.Path)
+		if c := loadLog(repo.Path, repo.Branch, 1); len(c) > 0 {
+			repo.LastCommit = c[0]
+		}
+		repo.FileCount = commitStats(repo.Path, repo.Branch)
+		repo.License = licenseOf(repo.Path)
+		repo.Languages = map[string]int{}
+		all := gitStr(repo.Path, "ls-tree", "-r", "--name-only", repo.Branch)
+		counts := map[string]int{}
+		for _, p := range strings.Split(all, "\n") {
+			l := langOf(p)
+			switch l {
+			case "", "Markdown", "JSON", "YAML", "TOML":
+				continue
+			}
+			counts[l]++
+		}
+		best, bestN := "", 0
+		for l, n := range counts {
+			if n > bestN {
+				best, bestN = l, n
+			}
+		}
+		repo.Lang = best
+		r.repos = append(r.repos, repo)
+		repo.CloneURL = strings.ReplaceAll(*clone, "{repo}", repo.Name)
+		r.byName[repo.Name] = repo
+	}
+	sortRepos(r.repos)
+
+	if err := writeAssets(*out); err != nil {
+		fmt.Fprintln(os.Stderr, "assets:", err)
+		os.Exit(1)
+	}
+	if err := r.renderIndex(); err != nil {
+		fmt.Fprintln(os.Stderr, "index:", err)
+		os.Exit(1)
+	}
+	for _, repo := range r.repos {
+		if err := r.renderAll(repo); err != nil {
+			fmt.Fprintln(os.Stderr, repo.Name+":", err)
+			os.Exit(1)
+		}
+		fmt.Println("rendered", repo.Name, repo.Branch, repo.FileCount, "files")
+	}
+	_ = path.Join
+}
