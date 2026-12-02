@@ -1,3 +1,3 @@
 # name<TAB>path<TAB>description
-# offline-kit	../offline-kit	A small, offline-first emergency kit for a USB card.
-# portfolio-nano	../portfolio-nano	This site: a small Astro portfolio served as static HTML by Caddy.
+# demo	../demo	A small demo repository.
+# notes	../notes	Notes rendered as static pages.
