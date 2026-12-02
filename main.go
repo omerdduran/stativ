@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"flag"
 	"fmt"
+	"html/template"
 	"os"
 	"path"
 	"path/filepath"
@@ -33,6 +34,19 @@ func normalizeBase(s string) string {
 }
 
 func withBase(p string) string { return urlBase + p }
+
+// siteHome resolves the -home value. A root-relative path is mounted under the
+// same prefix as every other link; absolute URLs are used as given.
+func siteHome(h string) string {
+	if h == "" || strings.HasPrefix(h, "//") ||
+		strings.HasPrefix(h, "http://") || strings.HasPrefix(h, "https://") {
+		return h
+	}
+	if !strings.HasPrefix(h, "/") {
+		h = "/" + h
+	}
+	return withBase(h)
+}
 
 func lexerName(p string) string {
 	l := lexers.Match(filepath.Base(p))
@@ -66,13 +80,25 @@ func quickHighlight(lang, src string) (string, error) {
 func main() {
 	out := flag.String("out", "www", "output directory")
 	cfg := flag.String("repos", "repos.tsv", "repo list: name<TAB>path<TAB>description")
-	site := flag.String("site", "Code", "site title")
-	clone := flag.String("clone", "https://public.omerduran.dev/omer/{repo}.git", "clone URL template")
+	site := flag.String("site", "Code", "site title on the index page and in page titles")
+	owner := flag.String("owner", "", "name appended to the index and repository titles, e.g. \"Jane Doe\"")
+	home := flag.String("home", "/", "href for the Home breadcrumb; a path is placed under -base; empty hides it")
+	footer := flag.String("footer", "", "path to an HTML fragment for the footer; empty renders \"Generated with stativ.\"")
+	star := flag.Bool("star", false, "render the star mark in the footer")
+	clone := flag.String("clone", "", "clone URL template, e.g. https://example.com/git/{repo}.git; empty hides the clone box")
 	base := flag.String("base", "", "URL prefix for every generated link, e.g. /code")
 	flag.Parse()
 	urlBase = normalizeBase(*base)
 
-	r := &Renderer{out: *out, site: *site, byName: map[string]*Repo{}}
+	r := &Renderer{out: *out, site: *site, owner: *owner, home: siteHome(*home), star: *star, byName: map[string]*Repo{}}
+	if *footer != "" {
+		b, err := os.ReadFile(*footer)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "footer:", err)
+			os.Exit(1)
+		}
+		r.footer = template.HTML(b)
+	}
 	b, err := os.ReadFile(*cfg)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "config:", err)

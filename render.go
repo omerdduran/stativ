@@ -27,8 +27,31 @@ import (
 type Renderer struct {
 	out    string
 	site   string
+	owner  string
+	home   string
+	footer template.HTML
+	star   bool
 	repos  []*Repo
 	byName map[string]*Repo
+}
+
+// pageMeta carries the site-wide strings every page template needs.
+type pageMeta struct {
+	Site   string
+	Home   string
+	Footer template.HTML
+	Star   bool
+}
+
+func (r *Renderer) meta() pageMeta {
+	return pageMeta{Site: r.site, Home: r.home, Footer: r.footer, Star: r.star}
+}
+
+func (r *Renderer) title(name string) string {
+	if r.owner == "" {
+		return name
+	}
+	return name + " — " + r.owner
 }
 
 func escPath(p string) string {
@@ -144,26 +167,15 @@ var tpl = template.Must(template.New("p").Funcs(template.FuncMap{
 <footer>
   <div class="container">
     <div class="foot-copy">
-      <p>This site doesn't store any logs or cookies.</p>
-      <p>Pages are rendered from private repositories; <a href="https://omerduran.dev">omerduran.dev</a> is the main site.</p>
-      <nav class="foot-links">
-        <a href="http://6eet5asmpc3r4vlxttsw7uezvi66lhgrxxgtfeowfv2dra3yrdg5qgyd.onion/">Tor</a>
-        <a href="http://3bpppjr3m524357kem35udgasloz6d5daszp3uisqi2khgn55n3a.b32.i2p/">I2P</a>
-        <a href="http://[200:2901:ae17:5d41:28a9:5b1f:a502:6b57]:8081/">Yggdrasil</a>
-      </nav>
-      <nav class="foot-links">
-        <a href="https://omerduran.dev/privacy">Privacy</a>
-        <a href="https://omerduran.dev/imprint">Imprint</a>
-        <a href="{{base "/"}}">Source</a>
-      </nav>
+      {{if .Footer}}{{.Footer}}{{else}}<p>Generated with stativ.</p>{{end}}
       <p class="foot-updated">Updated {{builddate}}</p>
     </div>
-  </div>
+  </div>{{if .Star}}
   <div class="star-wrap">
     <div class="star" data-star role="img" aria-label="Sirius, the brightest star in the night sky">
       <pre class="star-art" data-star-art aria-hidden="true">{{star}}</pre>
     </div>
-  </div>
+  </div>{{end}}
 </footer>
 <script src="{{base "/assets/ui.js"}}" defer></script>
 </body>
@@ -171,15 +183,15 @@ var tpl = template.Must(template.New("p").Funcs(template.FuncMap{
 {{end}}
 
 {{define "crumbs"}}<div class="crumbs-row">
-  <a class="home" href="https://omerduran.dev">&larr; Home</a>
-  {{range .Crumbs}}<span class="sep">/</span><a href="{{.URL}}">{{.Name}}</a>{{end}}
+{{if .Home}}  <a class="home" href="{{.Home}}">&larr; Home</a>
+  {{end}}{{range $i, $c := .Crumbs}}{{if or $i $.Home}}<span class="sep">/</span>{{end}}<a href="{{$c.URL}}">{{$c.Name}}</a>{{end}}
 </div>{{end}}
 
 {{define "index"}}{{template "head" .}}
 <div class="crumbs-row">
-  <a class="home" href="https://omerduran.dev">&larr; Home</a>
+{{if .Home}}  <a class="home" href="{{.Home}}">&larr; Home</a>
   <span class="sep">/</span>
-  <h1>Code</h1>
+  {{end}}<h1>{{.Site}}</h1>
 </div>
 <p class="lede">Selected repositories, rendered as plain static pages.</p>
 <ul class="cards">
@@ -216,10 +228,10 @@ var tpl = template.Must(template.New("p").Funcs(template.FuncMap{
   {{if .Repo.Desc}}<p class="page-desc">{{.Repo.Desc}}</p>{{end}}
 </div>
 <div class="actions">
-  <button class="clonebox" type="button" data-clone="git clone {{.Repo.CloneURL}}" title="git clone {{.Repo.CloneURL}}">
+  {{if .Repo.CloneURL}}<button class="clonebox" type="button" data-clone="git clone {{.Repo.CloneURL}}" title="git clone {{.Repo.CloneURL}}">
     <span class="cmd">git clone {{nourl .Repo.CloneURL}}</span>
     <span class="act">Copy</span>
-  </button>
+  </button>{{end}}
   <a class="btnzip" href="{{.ZipURL}}">Download ZIP</a>
 </div>
 <nav class="tabs">
@@ -323,6 +335,7 @@ var tpl = template.Must(template.New("p").Funcs(template.FuncMap{
 type Crumb struct{ Name, URL string }
 
 type repoView struct {
+	pageMeta
 	Title      string
 	Crumbs     []Crumb
 	Repo       *Repo
@@ -339,6 +352,7 @@ type fileRow struct {
 }
 
 type treeView struct {
+	pageMeta
 	Title         string
 	Crumbs        []Crumb
 	Repo          *Repo
@@ -348,6 +362,7 @@ type treeView struct {
 }
 
 type blobView struct {
+	pageMeta
 	Title  string
 	Crumbs []Crumb
 	Repo   *Repo
@@ -359,6 +374,7 @@ type blobView struct {
 }
 
 type logView struct {
+	pageMeta
 	Title   string
 	Crumbs  []Crumb
 	Repo    *Repo
@@ -366,6 +382,7 @@ type logView struct {
 }
 
 type commitView struct {
+	pageMeta
 	Title  string
 	Crumbs []Crumb
 	Repo   *Repo
@@ -373,13 +390,14 @@ type commitView struct {
 }
 
 type indexView struct {
+	pageMeta
 	Title string
 	Repos []*Repo
 }
 
 func (r *Renderer) renderIndex() error {
 	var buf bytes.Buffer
-	v := indexView{Title: "Code — Ömer Duran", Repos: r.repos}
+	v := indexView{pageMeta: r.meta(), Title: r.title(r.site), Repos: r.repos}
 	if err := tpl.ExecuteTemplate(&buf, "index", v); err != nil {
 		return err
 	}
@@ -430,7 +448,7 @@ func (r *Renderer) renderRepo(repo *Repo) error {
 		return err
 	}
 	rd, has := r.readmeHTML(repo, "")
-	v := repoView{ZipURL: zipURL, Title: repo.Name + " — Ömer Duran", Crumbs: []Crumb{{Name: "Code", URL: withBase("/")}}, Repo: repo, Entries: rows, HasReadme: has, Readme: rd, ReadmeName: repo.ReadmeName}
+	v := repoView{pageMeta: r.meta(), ZipURL: zipURL, Title: r.title(repo.Name), Crumbs: []Crumb{{Name: r.site, URL: withBase("/")}}, Repo: repo, Entries: rows, HasReadme: has, Readme: rd, ReadmeName: repo.ReadmeName}
 	var buf bytes.Buffer
 	if err := tpl.ExecuteTemplate(&buf, "repo", v); err != nil {
 		return err
@@ -449,8 +467,8 @@ func (r *Renderer) renderTree(repo *Repo, dir string) error {
 		_, w, s := lastCommitFor(repo.Path, repo.Branch, p)
 		rows = append(rows, fileRow{Name: e.Name, Msg: s, When: w, Type: e.Type, Size: e.Size})
 	}
-	v := treeView{Title: "/" + dir + " — " + repo.Name, Repo: repo, Dir: dir, DirTitle: "/" + dir,
-		Crumbs:  append([]Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, crumbsFor(repo.Name, repo.Branch, path.Dir(dir))...),
+	v := treeView{pageMeta: r.meta(), Title: "/" + dir + " — " + repo.Name, Repo: repo, Dir: dir, DirTitle: "/" + dir,
+		Crumbs:  append([]Crumb{{Name: r.site, URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, crumbsFor(repo.Name, repo.Branch, path.Dir(dir))...),
 		Entries: rows}
 	if dir != "" {
 		parent := ""
@@ -488,13 +506,14 @@ func (r *Renderer) renderBlob(repo *Repo, p string) error {
 	code := highlightFile(p, string(b))
 	dir := path.Dir(p)
 	v := blobView{
-		Title: p + " — " + repo.Name, Repo: repo, Path: p, Crumbs: crumbsFor(repo.Name, repo.Branch, dir),
+		pageMeta: r.meta(),
+		Title:    p + " — " + repo.Name, Repo: repo, Path: p, Crumbs: crumbsFor(repo.Name, repo.Branch, dir),
 		Lines: lines, Size: humanSize(int64(len(b))), Code: code, Binary: binary,
 	}
 	if dir != "." {
-		v.Crumbs = append([]Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, crumbsFor(repo.Name, repo.Branch, dir)...)
+		v.Crumbs = append([]Crumb{{Name: r.site, URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, crumbsFor(repo.Name, repo.Branch, dir)...)
 	} else {
-		v.Crumbs = []Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}
+		v.Crumbs = []Crumb{{Name: r.site, URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}
 	}
 	// rename last crumb to the file itself (not linked)
 	var buf bytes.Buffer
@@ -506,7 +525,7 @@ func (r *Renderer) renderBlob(repo *Repo, p string) error {
 }
 
 func (r *Renderer) renderLog(repo *Repo) error {
-	v := logView{Title: "Commits — " + repo.Name, Crumbs: []Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, Repo: repo, Commits: loadLog(repo.Path, repo.Branch, 0)}
+	v := logView{pageMeta: r.meta(), Title: "Commits — " + repo.Name, Crumbs: []Crumb{{Name: r.site, URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, Repo: repo, Commits: loadLog(repo.Path, repo.Branch, 0)}
 	var buf bytes.Buffer
 	if err := tpl.ExecuteTemplate(&buf, "log", v); err != nil {
 		return err
@@ -519,7 +538,7 @@ func (r *Renderer) renderCommit(repo *Repo, sha string) error {
 	if err != nil {
 		return err
 	}
-	v := commitView{Title: c.Subject + " — " + repo.Name, Crumbs: []Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}, {Name: "Commits", URL: pageURL(repo.Name, "log", "", "")}}, Repo: repo, Commit: c}
+	v := commitView{pageMeta: r.meta(), Title: c.Subject + " — " + repo.Name, Crumbs: []Crumb{{Name: r.site, URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}, {Name: "Commits", URL: pageURL(repo.Name, "log", "", "")}}, Repo: repo, Commit: c}
 	var buf bytes.Buffer
 	if err := tpl.ExecuteTemplate(&buf, "commit", v); err != nil {
 		return err

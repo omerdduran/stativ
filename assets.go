@@ -254,6 +254,26 @@ const starPre = `                                   ..
 
 const uiJS = `
 (function(){
+  var cb=document.querySelector('[data-clone]');
+  if(cb){
+    cb.addEventListener('click',function(){
+      var t=cb.getAttribute('data-clone')||'';
+      var act=cb.querySelector('.act');
+      var done=function(){
+        if(act){act.textContent='Copied';window.setTimeout(function(){act.textContent='Copy';},1600);}
+      };
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t).then(done,done);
+      } else {
+        var ta=document.createElement('textarea');
+        ta.value=t;ta.setAttribute('readonly','');
+        ta.style.position='fixed';ta.style.left='-9999px';
+        document.body.appendChild(ta);ta.select();
+        try{document.execCommand('copy');}catch(err){}
+        document.body.removeChild(ta);done();
+      }
+    });
+  }
   var pre=document.querySelector('[data-star-art]');
   var star=document.querySelector('[data-star]');
   if(!pre||!star) return;
@@ -327,26 +347,6 @@ const uiJS = `
     state.hover=true;place(e.clientX,e.clientY);kick();
   });
   star.addEventListener('pointerleave',function(){state.hover=false;kick();});
-  var cb=document.querySelector('[data-clone]');
-  if(cb){
-    cb.addEventListener('click',function(){
-      var t=cb.getAttribute('data-clone')||'';
-      var act=cb.querySelector('.act');
-      var done=function(){
-        if(act){act.textContent='Copied';window.setTimeout(function(){act.textContent='Copy';},1600);}
-      };
-      if(navigator.clipboard&&navigator.clipboard.writeText){
-        navigator.clipboard.writeText(t).then(done,done);
-      } else {
-        var ta=document.createElement('textarea');
-        ta.value=t;ta.setAttribute('readonly','');
-        ta.style.position='fixed';ta.style.left='-9999px';
-        document.body.appendChild(ta);ta.select();
-        try{document.execCommand('copy');}catch(err){}
-        document.body.removeChild(ta);done();
-      }
-    });
-  }
   star.addEventListener('pointerdown',function(e){
     if(reducedMotion.matches)return;
     place(e.clientX,e.clientY);
