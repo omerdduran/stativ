@@ -102,3 +102,24 @@ diff --git a/b.go b/b.go
 		t.Errorf("added line = %+v", lines[2])
 	}
 }
+
+func TestURLBase(t *testing.T) {
+	old := urlBase
+	defer func() { urlBase = old }()
+
+	urlBase = normalizeBase("code/")
+	if got := pageURL("demo", "root", "", ""); got != "/code/demo/" {
+		t.Errorf("root URL = %q, want /code/demo/", got)
+	}
+	if got := pageURL("demo", "raw", "main", "a.txt"); got != "/code/demo/raw/main/a.txt" {
+		t.Errorf("raw URL = %q", got)
+	}
+	if got := withBase("/"); got != "/code/" {
+		t.Errorf("withBase(/) = %q", got)
+	}
+
+	urlBase = normalizeBase("")
+	if got := pageURL("demo", "log", "", ""); got != "/demo/log/" {
+		t.Errorf("unprefixed URL = %q", got)
+	}
+}

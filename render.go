@@ -40,7 +40,7 @@ func escPath(p string) string {
 }
 
 func pageURL(repo, kind, ref, p string) string {
-	base := "/" + escPath(repo) + "/"
+	base := urlBase + "/" + escPath(repo) + "/"
 	switch kind {
 	case "root":
 		return base
@@ -115,6 +115,7 @@ var tpl = template.Must(template.New("p").Funcs(template.FuncMap{
 	"builddate": func() string {
 		return buildDate.Format("2 Jan 2006")
 	},
+	"base": withBase,
 	"join": func(a, b string) string {
 		if a == "" {
 			return b
@@ -129,8 +130,8 @@ var tpl = template.Must(template.New("p").Funcs(template.FuncMap{
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <title>{{.Title}}</title>
-<link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/syntax-dark.css">
+<link rel="stylesheet" href="{{base "/assets/style.css"}}">
+<link rel="stylesheet" href="{{base "/assets/syntax-dark.css"}}">
 </head>
 <body>
 <main id="main-content">
@@ -153,7 +154,7 @@ var tpl = template.Must(template.New("p").Funcs(template.FuncMap{
       <nav class="foot-links">
         <a href="https://omerduran.dev/privacy">Privacy</a>
         <a href="https://omerduran.dev/imprint">Imprint</a>
-        <a href="/">Source</a>
+        <a href="{{base "/"}}">Source</a>
       </nav>
       <p class="foot-updated">Updated {{builddate}}</p>
     </div>
@@ -164,7 +165,7 @@ var tpl = template.Must(template.New("p").Funcs(template.FuncMap{
     </div>
   </div>
 </footer>
-<script src="/assets/ui.js" defer></script>
+<script src="{{base "/assets/ui.js"}}" defer></script>
 </body>
 </html>
 {{end}}
@@ -413,7 +414,7 @@ func (r *Renderer) writeArchive(repo *Repo) (string, error) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return "", fmt.Errorf("archive: %v: %s", err, out)
 	}
-	return "/" + rel, nil
+	return withBase("/" + rel), nil
 }
 
 func (r *Renderer) renderRepo(repo *Repo) error {
@@ -429,7 +430,7 @@ func (r *Renderer) renderRepo(repo *Repo) error {
 		return err
 	}
 	rd, has := r.readmeHTML(repo, "")
-	v := repoView{ZipURL: zipURL, Title: repo.Name + " — Ömer Duran", Crumbs: []Crumb{{Name: "Code", URL: "/"}}, Repo: repo, Entries: rows, HasReadme: has, Readme: rd, ReadmeName: repo.ReadmeName}
+	v := repoView{ZipURL: zipURL, Title: repo.Name + " — Ömer Duran", Crumbs: []Crumb{{Name: "Code", URL: withBase("/")}}, Repo: repo, Entries: rows, HasReadme: has, Readme: rd, ReadmeName: repo.ReadmeName}
 	var buf bytes.Buffer
 	if err := tpl.ExecuteTemplate(&buf, "repo", v); err != nil {
 		return err
@@ -449,7 +450,7 @@ func (r *Renderer) renderTree(repo *Repo, dir string) error {
 		rows = append(rows, fileRow{Name: e.Name, Msg: s, When: w, Type: e.Type, Size: e.Size})
 	}
 	v := treeView{Title: "/" + dir + " — " + repo.Name, Repo: repo, Dir: dir, DirTitle: "/" + dir,
-		Crumbs:  append([]Crumb{{Name: "Code", URL: "/"}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, crumbsFor(repo.Name, repo.Branch, path.Dir(dir))...),
+		Crumbs:  append([]Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, crumbsFor(repo.Name, repo.Branch, path.Dir(dir))...),
 		Entries: rows}
 	if dir != "" {
 		parent := ""
@@ -491,9 +492,9 @@ func (r *Renderer) renderBlob(repo *Repo, p string) error {
 		Lines: lines, Size: humanSize(int64(len(b))), Code: code, Binary: binary,
 	}
 	if dir != "." {
-		v.Crumbs = append([]Crumb{{Name: "Code", URL: "/"}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, crumbsFor(repo.Name, repo.Branch, dir)...)
+		v.Crumbs = append([]Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, crumbsFor(repo.Name, repo.Branch, dir)...)
 	} else {
-		v.Crumbs = []Crumb{{Name: "Code", URL: "/"}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}
+		v.Crumbs = []Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}
 	}
 	// rename last crumb to the file itself (not linked)
 	var buf bytes.Buffer
@@ -505,7 +506,7 @@ func (r *Renderer) renderBlob(repo *Repo, p string) error {
 }
 
 func (r *Renderer) renderLog(repo *Repo) error {
-	v := logView{Title: "Commits — " + repo.Name, Crumbs: []Crumb{{Name: "Code", URL: "/"}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, Repo: repo, Commits: loadLog(repo.Path, repo.Branch, 0)}
+	v := logView{Title: "Commits — " + repo.Name, Crumbs: []Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}}, Repo: repo, Commits: loadLog(repo.Path, repo.Branch, 0)}
 	var buf bytes.Buffer
 	if err := tpl.ExecuteTemplate(&buf, "log", v); err != nil {
 		return err
@@ -518,7 +519,7 @@ func (r *Renderer) renderCommit(repo *Repo, sha string) error {
 	if err != nil {
 		return err
 	}
-	v := commitView{Title: c.Subject + " — " + repo.Name, Crumbs: []Crumb{{Name: "Code", URL: "/"}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}, {Name: "Commits", URL: pageURL(repo.Name, "log", "", "")}}, Repo: repo, Commit: c}
+	v := commitView{Title: c.Subject + " — " + repo.Name, Crumbs: []Crumb{{Name: "Code", URL: withBase("/")}, {Name: repo.Name, URL: pageURL(repo.Name, "root", "", "")}, {Name: "Commits", URL: pageURL(repo.Name, "log", "", "")}}, Repo: repo, Commit: c}
 	var buf bytes.Buffer
 	if err := tpl.ExecuteTemplate(&buf, "commit", v); err != nil {
 		return err

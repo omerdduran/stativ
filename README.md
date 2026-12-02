@@ -56,6 +56,7 @@ Flags:
 | `-repos` | `repos.tsv` | repository list |
 | `-site` | `Code` | site title |
 | `-clone` | `https://public.omerduran.dev/omer/{repo}.git` | clone URL template |
+| `-base` | *(empty)* | URL prefix for every generated link, e.g. `/code` for a copy mounted under a prefix |
 
 The clone URL must point at a dumb-HTTP bare repository. stativ does not publish
 the `.git` directory itself.

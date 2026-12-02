@@ -17,6 +17,23 @@ import (
 
 var buildDate = time.Now()
 
+// urlBase prefixes every link the site emits. Empty for a site served at the
+// domain root; "/code" for the copy mounted under an overlay path.
+var urlBase string
+
+func normalizeBase(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return ""
+	}
+	if !strings.HasPrefix(s, "/") {
+		s = "/" + s
+	}
+	return strings.TrimRight(s, "/")
+}
+
+func withBase(p string) string { return urlBase + p }
+
 func lexerName(p string) string {
 	l := lexers.Match(filepath.Base(p))
 	if l == nil {
@@ -51,7 +68,9 @@ func main() {
 	cfg := flag.String("repos", "repos.tsv", "repo list: name<TAB>path<TAB>description")
 	site := flag.String("site", "Code", "site title")
 	clone := flag.String("clone", "https://public.omerduran.dev/omer/{repo}.git", "clone URL template")
+	base := flag.String("base", "", "URL prefix for every generated link, e.g. /code")
 	flag.Parse()
+	urlBase = normalizeBase(*base)
 
 	r := &Renderer{out: *out, site: *site, byName: map[string]*Repo{}}
 	b, err := os.ReadFile(*cfg)
