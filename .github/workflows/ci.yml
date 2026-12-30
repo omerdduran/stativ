@@ -3,19 +3,119 @@ name: ci
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.26"
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...
-      - run: test -z "$(gofmt -l .)"
+          go-version-file: go.mod
+          cache: true
+      - name: Verify formatting
+        run: test -z "$(gofmt -l .)"
+      - name: Verify modules
+        run: go mod verify
+      - name: Vet
+        run: go vet ./...
+      - name: Build
+        env:
+          CGO_ENABLED: "0"
+        run: go build -trimpath ./...
+      - name: Unit and integration tests
+        env:
+          CGO_ENABLED: "0"
+        run: go test ./...
+      - name: Coverage
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go test -coverpkg=./... -coverprofile=coverage.out ./...
+          go tool cover -func=coverage.out | tail -1
+      - name: Verify generated demo site
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          ./scripts/demo.sh
+          test -f _build/demo/site/index.html
+          test -f _build/demo/site/sitemap.xml
+      - name: Check version output
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go build -trimpath -o stativ .
+          ./stativ --version
+
+  race:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Race detector
+        run: go test -race ./...
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - name: Build browser fixture sites
+        env:
+          CGO_ENABLED: "0"
+        run: make browser-site
+      - name: Install development-only browser dependencies
+        run: |
+          cd tests/browser
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Run browser interaction tests
+        run: |
+          cd tests/browser
+          STATIV_ROOT="$GITHUB_WORKSPACE" npm test
+
+  cross-build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goos: linux, goarch: amd64, ext: "" }
+          - { goos: linux, goarch: arm64, ext: "" }
+          - { goos: darwin, goarch: amd64, ext: "" }
+          - { goos: darwin, goarch: arm64, ext: "" }
+          - { goos: windows, goarch: amd64, ext: ".exe" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Cross-compile
+        env:
+          CGO_ENABLED: "0"
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          mkdir -p dist
+          go build -trimpath -o "dist/stativ-${GOOS}-${GOARCH}${{ matrix.ext }}" .
+          test -s "dist/stativ-${GOOS}-${GOARCH}${{ matrix.ext }}"

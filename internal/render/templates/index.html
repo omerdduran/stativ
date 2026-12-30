@@ -1,0 +1,31 @@
+{{define "index"}}{{template "head" .}}
+<header class="crumbs-row">
+{{if .Home}}<a class="home" href="{{.Home}}">&larr; Home</a>
+  <span class="sep" aria-hidden="true">/</span>
+  {{end}}<h1>{{.Site}}</h1>
+</header>
+<p class="lede">{{if .Description}}{{.Description}}{{else}}Selected repositories, rendered as plain static pages.{{end}}</p>
+<div class="filter-row">
+  <label class="visually-hidden" for="repo-filter">Filter repositories</label>
+  <input id="repo-filter" class="search-input" type="search" placeholder="Filter repositories by name or description…" autocomplete="off" data-repo-filter hidden>
+  <p class="filter-status" data-filter-status role="status" aria-live="polite"></p>
+</div>
+<ul class="cards" data-repo-list>
+{{range .Repos}}
+  <li data-repo-card data-search="{{.Search}}">
+    <a class="card" href="{{.URL}}">
+      <div class="card-body">
+        <div class="card-title">{{.Name}}</div>
+        {{if .Desc}}<div class="card-desc">{{.Desc}}</div>{{end}}
+        <div class="card-meta">{{if .Lang}}{{.Lang}} &middot; {{end}}{{if .License}}{{.License}} &middot; {{end}}{{if .CommitDate}}<time datetime="{{.CommitDateISO}}">{{.CommitDate}}</time>{{else}}empty repository{{end}}{{if .FileCount}} &middot; {{.FileCount}} files{{end}}</div>
+      </div>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <line class="arrow-line" x1="5" y1="12" x2="19" y2="12"></line>
+        <polyline class="arrow-head" points="12 5 19 12 12 19"></polyline>
+      </svg>
+    </a>
+  </li>
+{{end}}
+</ul>
+<p class="empty-state" data-filter-empty hidden>No repositories match this filter.</p>
+{{template "foot" .}}{{end}}

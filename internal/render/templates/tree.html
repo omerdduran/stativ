@@ -1,0 +1,19 @@
+{{define "tree"}}{{template "head" .}}
+{{template "crumbs" .}}
+<header class="page-head">
+  <div class="page-meta"><span>{{.BranchName}}</span></div>
+  <h1 class="page-title">{{.DirTitle}}</h1>
+</header>
+<div class="actions">{{template "branchpicker" .Nav}}</div>
+{{template "tabs" .Nav}}
+{{if .Empty}}<p class="empty-state">This directory is empty.</p>{{else}}
+<table class="files">
+  <thead><tr><th>Name</th><th>Last commit</th><th class="th-when">Updated</th></tr></thead>
+  <tbody>
+  {{if .ParentURL}}<tr><td class="fname"><a class="muted" href="{{.ParentURL}}">..</a></td><td class="fmsg"></td><td class="fwhen"></td></tr>{{end}}
+  {{template "fileRows" .Entries}}
+  </tbody>
+</table>
+{{end}}
+{{template "readme" .}}
+{{template "foot" .}}{{end}}

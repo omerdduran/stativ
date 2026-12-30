@@ -1,0 +1,36 @@
+{{define "commit"}}{{template "head" .}}
+{{template "crumbs" .}}
+<header class="page-head">
+  <h1 class="page-title">{{if .Subject}}{{.Subject}}{{else}}Commit {{.Short}}{{end}}</h1>
+  {{if .Body}}<p class="commit-body">{{.Body}}</p>{{end}}
+  <div class="page-meta">
+    <span>{{.Author}}</span>
+    {{if .ShowEmail}}{{if .Email}}<span class="sep" aria-hidden="true">&middot;</span><span>{{.Email}}</span>{{end}}{{end}}
+    <span class="sep" aria-hidden="true">&middot;</span>
+    <time datetime="{{.DateISO}}">{{.Date}}</time>
+    <span class="sep" aria-hidden="true">&middot;</span>
+    <span class="hash" title="{{.Hash}}">{{.Short}}</span>
+    <button class="copy-hash" type="button" data-copy="{{.Hash}}" data-copy-label="Copy commit hash" hidden>Copy</button>
+    <span class="sep" aria-hidden="true">&middot;</span>
+    <span class="add">+{{.Adds}}</span>
+    <span class="del">&minus;{{.Dels}}</span>
+  </div>
+  {{if .Parents}}<div class="page-meta parents">Parent{{if gt (len .Parents) 1}}s{{end}}: {{range $i, $p := .Parents}}{{if $i}}, {{end}}{{if $p.URL}}<a class="hash" href="{{$p.URL}}">{{$p.Short}}</a>{{else}}<span class="hash">{{$p.Short}}</span>{{end}}{{end}}</div>{{end}}
+</header>
+{{if .ModeOnly}}<p class="diff-note">{{.ModeOnly}} file(s) changed permissions only.</p>{{end}}
+{{if .DiffTruncated}}<p class="diff-note warn">This diff was truncated because it exceeded the configured diff size limit. Some changes are not shown.</p>{{end}}
+{{range .Files}}
+<section class="diff" aria-label="Diff for {{.DisplayPath}}">
+  <div class="diff-head">
+    <span class="diff-path">{{.DisplayPath}}{{if .StatusLabel}} <span class="badge status-{{.Status}}">{{.StatusLabel}}</span>{{end}}</span>
+    <span class="diff-stat"><span class="add">+{{.Adds}}</span> <span class="del">&minus;{{.Dels}}</span></span>
+  </div>
+  {{if .Binary}}<div class="diff-note">Binary file</div>
+  {{else if .Truncated}}<div class="diff-note warn">This file diff was truncated at the configured diff limit.</div>
+  {{else if not .Hunks}}<div class="diff-note">{{if eq .Status "added"}}Empty file added.{{else if eq .Status "deleted"}}Empty file deleted.{{else}}No textual changes (rename, copy or metadata).{{end}}</div>
+  {{else}}<pre class="diff-pre">{{range .Hunks}}<span class="dl hunk">{{.Header}}</span>{{range .Lines}}<span class="dl {{.Kind}}"><span class="ln">{{.Old}}</span><span class="ln">{{.New}}</span><span class="sg">{{.Sign}}</span><span class="tx">{{.Text}}</span></span>{{end}}{{end}}</pre>
+  {{end}}
+</section>
+{{end}}
+{{if not .HasDiff}}<p class="empty-state">No file changes in this commit.</p>{{end}}
+{{template "foot" .}}{{end}}

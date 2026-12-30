@@ -1,3 +1,11 @@
-# name<TAB>path<TAB>description
-# demo	../demo	A small demo repository.
-# notes	../notes	Notes rendered as static pages.
+# stativ repository list (tab-separated).
+#
+# Fields: name<TAB>path<TAB>description<TAB>ref<TAB>extra-branches
+# Only name and path are required. Lines starting with # and blank lines are
+# ignored. Paths are resolved relative to this file's directory.
+#
+# name	path	description	ref	extra-branches
+demo	../demo	A small demo repository.	main	feature/search
+notes	../notes	Notes rendered as static pages.
+# A bare repository works too:
+# mirror	/srv/git/project.git	Read-only mirror of a project.

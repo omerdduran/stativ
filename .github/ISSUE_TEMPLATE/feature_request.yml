@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a small, focused improvement that fits stativ's static design.
+title: "feature: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        stativ is intentionally a single static binary and static website generator.
+        Features requiring an application server, database, accounts, Git hosting,
+        frontend frameworks or mandatory external services are out of scope.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What workflow is difficult or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: How should it work from the command line and in generated output?
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Design constraints
+      options:
+        - label: This works with pure static output and no mandatory JavaScript.
+          required: true
+        - label: This does not require a backend, database, accounts or external service.
+          required: true

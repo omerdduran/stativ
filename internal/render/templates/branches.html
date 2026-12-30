@@ -1,0 +1,19 @@
+{{define "branches"}}{{template "head" .}}
+{{template "crumbs" .}}
+<header class="page-head">
+  <div class="page-meta"><span>{{len .Branches}} branch{{if ne (len .Branches) 1}}es{{end}}</span><span class="sep" aria-hidden="true">&middot;</span><span>Showing {{.CurrentBranch}}</span></div>
+  <h1 class="page-title">Branches</h1>
+</header>
+{{template "tabs" .Nav}}
+{{if .Empty}}<p class="empty-state">No local branches.</p>{{else}}
+<ul class="refs-list">
+{{range .Branches}}
+  <li>
+    <div class="ref-main"><span class="ref-name">{{.Name}}</span>{{if .Current}} <span class="badge">current</span>{{end}}{{if .Generated}} <span class="badge">generated</span>{{else}} <span class="muted small">not generated</span>{{end}}</div>
+    <div class="ref-meta">{{if .CommitURL}}<a class="hash" href="{{.CommitURL}}">{{.Short}}</a>{{else if .Short}}<span class="hash">{{.Short}}</span>{{end}}{{if .Date}} &middot; <time datetime="{{.DateISO}}">{{.Date}}</time>{{end}}{{if .Subject}} &middot; {{.Subject}}{{end}}</div>
+    <div class="ref-actions">{{if .RootURL}}<a href="{{.RootURL}}">Browse files</a>{{end}}</div>
+  </li>
+{{end}}
+</ul>
+{{end}}
+{{template "foot" .}}{{end}}

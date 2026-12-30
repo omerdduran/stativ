@@ -1,0 +1,18 @@
+{{define "history"}}{{template "head" .}}
+{{template "crumbs" .}}
+<header class="page-head">
+  <div class="page-meta"><span>{{.BranchName}}</span><span class="sep" aria-hidden="true">&middot;</span><span>{{len .Commits}} commit{{if ne (len .Commits) 1}}s{{end}}</span></div>
+  <h1 class="page-title">History: {{.DisplayPath}}</h1>
+</header>
+<div class="actions"><a class="btnzip" href="{{.FileURL}}">View file</a></div>
+{{template "tabs" .Nav}}
+<ol class="commits">
+{{range .Commits}}
+  <li>{{if .URL}}<a href="{{.URL}}">{{else}}<span class="commit-row">{{end}}
+    <span class="subject">{{.Subject}}</span>
+    <span class="sha">{{.Short}}</span>
+    <time class="when" datetime="{{.DateISO}}" title="{{.Date}}">{{.Date}}</time>
+  {{if .URL}}</a>{{else}}</span>{{end}}</li>
+{{end}}
+</ol>
+{{template "foot" .}}{{end}}

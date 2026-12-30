@@ -1,0 +1,43 @@
+{{define "blob"}}{{template "head" .}}
+{{template "crumbs" .}}
+<header class="blob-head">
+  <h1 class="blob-title">{{.DisplayPath}}</h1>
+  <div class="blob-meta">
+    {{if .LinesKnown}}{{.Lines}} lines <span class="sep" aria-hidden="true">&middot;</span> {{end}}{{if .Size}}{{.Size}}{{end}}
+    {{if .RawURL}} <span class="sep" aria-hidden="true">&middot;</span> <a href="{{.RawURL}}">Raw</a>{{else if .RawEnabled}}{{else}} <span class="sep" aria-hidden="true">&middot;</span> <span class="muted">Raw disabled</span>{{end}}
+  </div>
+</header>
+<div class="blob-actions">
+  {{if .RawURL}}<a class="btn-small" href="{{.RawURL}}">Download raw</a>{{end}}
+  {{if .HistoryURL}}<a class="btn-small" href="{{.HistoryURL}}">History</a>{{end}}
+  <button class="btn-small" type="button" data-copy="{{.CopyPath}}" data-copy-label="Copy file path" hidden>Copy path</button>
+  {{if .HasCode}}<button class="btn-small" type="button" data-copy-code data-copy-label="Copy source code" hidden>Copy code</button>
+  <button class="btn-small" type="button" data-copy-permalink data-copy-label="Copy line permalink" hidden>Copy permalink</button>{{end}}
+</div>
+{{if .LastHash}}
+<div class="page-meta blob-last">
+  Last changed {{if .LastDate}}<time datetime="{{.LastDateISO}}">{{.LastDate}}</time>{{end}}
+  {{if .LastSubject}} &middot; {{if .LastURL}}<a href="{{.LastURL}}">{{.LastSubject}}</a>{{else}}{{.LastSubject}}{{end}}{{end}}
+  <span class="sep" aria-hidden="true">&middot;</span>
+  <span class="hash">{{.LastShort}}</span>
+  <button class="copy-hash" type="button" data-copy="{{.LastHash}}" data-copy-label="Copy commit hash" hidden>Copy</button>
+</div>
+{{end}}
+{{if .TooLarge}}
+<div class="diff-note">This file is larger than the preview limit ({{.PreviewLimit}}). {{if .RawURL}}Use the raw download or archive instead.{{else}}Raw files are disabled for this site.{{end}}</div>
+{{else if .Submodule}}
+<div class="diff-note">Submodule reference at commit <code>{{.SubmoduleHash}}</code>. Submodule contents are not embedded in this static site and no network access is performed.</div>
+{{else if .Symlink}}
+<div class="diff-note">Symbolic link <span aria-hidden="true">&rarr;</span> <code>{{.SymlinkTarget}}</code>. The link target is displayed as text and is never followed on the host filesystem.</div>
+{{else if .IsImage}}
+{{if .ImageURL}}{{if .ImageTooLarge}}<div class="diff-note">This image is larger than the safe inline preview limit (16 MiB). <a href="{{.ImageURL}}">Open the raw image</a>.</div>{{else}}<figure class="image-preview"><img src="{{.ImageURL}}" alt="{{.DisplayPath}}" loading="lazy" decoding="async"><figcaption>{{.DisplayPath}}</figcaption></figure>{{end}}{{else}}<div class="diff-note">Image previews require raw files; raw files are disabled for this site.</div>{{end}}
+{{else if .Binary}}
+<div class="diff-note">Binary file.{{if .RawURL}} <a href="{{.RawURL}}">Download raw</a>.{{else}} Raw files are disabled for this site.{{end}}</div>
+{{else if .IsMarkdown}}
+<article class="readme markdown-document">{{.Markdown}}</article>
+{{if .RawURL}}<p class="markdown-source"><a href="{{.RawURL}}">View source</a></p>{{end}}
+{{else if .HasCode}}
+{{if not .Highlighted}}<p class="diff-note">Syntax highlighting limit exceeded; showing plain text. <a href="{{.RawURL}}">Download raw</a>.</p>{{end}}
+<div class="code-wrap" data-code-wrap>{{.Code}}</div>
+{{end}}
+{{template "foot" .}}{{end}}

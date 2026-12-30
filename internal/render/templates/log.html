@@ -1,0 +1,28 @@
+{{define "log"}}{{template "head" .}}
+{{template "crumbs" .}}
+<header class="page-head">
+  <div class="page-meta"><span>{{.BranchName}}</span><span class="sep" aria-hidden="true">&middot;</span><span>{{.PageSummary}}</span>{{if .TotalPages}}<span class="sep" aria-hidden="true">&middot;</span><span>Page {{.Page}} of {{.TotalPages}}</span>{{end}}</div>
+  <h1 class="page-title">Commits</h1>
+</header>
+<div class="actions">{{template "branchpicker" .Nav}}</div>
+{{template "tabs" .Nav}}
+{{if .TruncatedByMax}}<p class="diff-note">Showing the latest {{.MaxCommits}} commits because of --max-commits.</p>{{end}}
+{{if .Empty}}<p class="empty-state">No commits.</p>{{else}}
+<ol class="commits">
+{{range .Commits}}
+  <li><a href="{{.URL}}">
+    <span class="subject">{{.Subject}}</span>
+    <span class="sha">{{.Short}}</span>
+    <time class="when" datetime="{{.DateISO}}" title="{{.Date}}">{{.Date}}</time>
+  </a></li>
+{{end}}
+</ol>
+{{if gt .TotalPages 1}}
+<nav class="pagination" aria-label="Commit pages">
+  {{if .PrevURL}}<a class="page-link" href="{{.PrevURL}}" rel="prev">&larr; Previous</a>{{else}}<span class="page-link disabled" aria-disabled="true">&larr; Previous</span>{{end}}
+  <span class="page-indicator" aria-current="page">Page {{.Page}} of {{.TotalPages}}</span>
+  {{if .NextURL}}<a class="page-link" href="{{.NextURL}}" rel="next">Next &rarr;</a>{{else}}<span class="page-link disabled" aria-disabled="true">Next &rarr;</span>{{end}}
+</nav>
+{{end}}
+{{end}}
+{{template "foot" .}}{{end}}

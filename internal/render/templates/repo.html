@@ -1,0 +1,30 @@
+{{define "repo"}}{{template "head" .}}
+{{template "crumbs" .}}
+<header class="page-head">
+  <div class="page-meta">
+    <span>{{.BranchName}}</span>
+    {{if .License}}<span class="sep" aria-hidden="true">&middot;</span><span class="lic">{{.License}}</span>{{end}}
+    {{if .CommitHash}}<span class="sep" aria-hidden="true">&middot;</span>{{if .CommitURL}}<a class="hash" href="{{.CommitURL}}" title="{{.CommitHash}}">{{.CommitShort}}</a>{{else}}<span class="hash" title="{{.CommitHash}}">{{.CommitShort}}</span>{{end}}{{end}}
+    {{if .CommitDate}}<span class="sep" aria-hidden="true">&middot;</span><time datetime="{{.CommitDateISO}}" title="{{.CommitDate}}">{{.CommitDate}}</time>{{end}}
+  </div>
+  <h1 class="page-title">{{.RepoName}}</h1>
+  {{if .Desc}}<p class="page-desc">{{.Desc}}</p>{{end}}
+</header>
+<div class="actions">
+  {{if .CloneURL}}<div class="clonebox"><code class="cmd" title="{{.CloneCommand}}">{{.CloneCommand}}</code><button class="copy-btn" type="button" data-copy="{{.CloneCommand}}" data-copy-label="Copy clone URL" hidden>Copy</button></div>{{end}}
+  {{if .HasArchive}}<a class="btnzip" href="{{.ZipURL}}">Download ZIP</a>{{else if .Empty}}{{else}}<span class="muted small">Archives disabled</span>{{end}}
+  {{template "branchpicker" .Nav}}
+</div>
+{{template "tabs" .Nav}}
+{{if .Empty}}
+<p class="empty-state">This repository is empty.</p>
+{{else}}
+<table class="files">
+  <thead><tr><th>Name</th><th>Last commit</th><th class="th-when">Updated</th></tr></thead>
+  <tbody>
+  {{template "fileRows" .Entries}}
+  </tbody>
+</table>
+{{end}}
+{{template "readme" .}}
+{{template "foot" .}}{{end}}

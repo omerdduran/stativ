@@ -1,0 +1,19 @@
+{{define "tags"}}{{template "head" .}}
+{{template "crumbs" .}}
+<header class="page-head">
+  <div class="page-meta"><span>{{len .Tags}} tag{{if ne (len .Tags) 1}}s{{end}}</span></div>
+  <h1 class="page-title">Tags</h1>
+</header>
+{{template "tabs" .Nav}}
+{{if .Empty}}<p class="empty-state">No tags in this repository.</p>{{else}}
+<ul class="refs-list">
+{{range .Tags}}
+  <li>
+    <div class="ref-main"><span class="ref-name">{{.Name}}</span>{{if .Annotated}} <span class="badge">annotated</span>{{end}}</div>
+    <div class="ref-meta">{{if .CommitURL}}<a class="hash" href="{{.CommitURL}}">{{.Short}}</a>{{else if .Short}}<span class="hash">{{.Short}}</span>{{end}}{{if .Date}} &middot; <time datetime="{{.DateISO}}">{{.Date}}</time>{{end}}{{if .Subject}} &middot; {{.Subject}}{{end}}</div>
+    <div class="ref-actions">{{if .ArchiveURL}}<a href="{{.ArchiveURL}}">Download ZIP</a>{{end}}</div>
+  </li>
+{{end}}
+</ul>
+{{end}}
+{{template "foot" .}}{{end}}

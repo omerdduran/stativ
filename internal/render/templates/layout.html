@@ -1,0 +1,88 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="stativ">
+<title>{{.Title}}</title>
+{{if .Description}}<meta name="description" content="{{.Description}}">{{end}}
+{{if .Canonical}}<link rel="canonical" href="{{.Canonical}}">{{end}}
+{{if .SiteURL}}<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{if .Description}}{{.Description}}{{else}}{{.Site}}{{end}}">
+<meta property="og:url" content="{{.Canonical}}">
+<meta property="og:site_name" content="{{.Site}}">
+<meta property="og:type" content="website">{{end}}
+<meta name="color-scheme" content="dark light">
+<link rel="icon" type="image/svg+xml" href="{{.AssetsPrefix}}/favicon.svg">
+{{if .FilesURL}}<meta name="stativ-files-url" content="{{.FilesURL}}">{{end}}
+<script src="{{.AssetsPrefix}}/theme.js"></script>
+<link rel="stylesheet" href="{{.AssetsPrefix}}/style.css">
+<link rel="stylesheet" href="{{.AssetsPrefix}}/syntax.css">
+{{if .HasCustomCSS}}<link rel="stylesheet" href="{{.AssetsPrefix}}/custom.css">{{end}}
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+<div class="site-tools">
+  <button class="tool-btn" type="button" data-finder-open hidden aria-label="Open file finder" title="Find file (f)">Find <kbd>f</kbd></button>
+  <button class="tool-btn" type="button" data-theme-toggle hidden aria-label="Change color theme" title="Change color theme"><span data-theme-label>Theme</span></button>
+</div>
+<main id="main-content">
+<div class="container">
+{{end}}
+
+{{define "foot"}}
+</div>
+</main>
+<footer>
+  <div class="container">
+    <div class="foot-copy">
+      {{if .Footer}}{{.Footer}}{{else}}<p>Generated with stativ.</p>{{end}}
+      <p class="foot-hint muted">{{if .FilesURL}}<kbd>f</kbd> find file &middot; {{end}}<kbd>/</kbd> filter &middot; <kbd>Esc</kbd> close</p>
+      {{if .ShowUpdated}}<p class="foot-updated">Updated <time datetime="{{.BuildDateISO}}">{{.BuildDate}}</time></p>{{end}}
+    </div>
+  </div>{{if .Star}}
+  <div class="star-wrap">
+    <div class="star" data-star role="img" aria-label="Sirius, the brightest star in the night sky">
+      <pre class="star-art" data-star-art aria-hidden="true">{{starArt}}</pre>
+    </div>
+  </div>{{end}}
+</footer>
+<dialog class="finder-dialog" data-finder aria-labelledby="finder-title">
+  <div class="finder-head">
+    <h2 id="finder-title">Find a file</h2>
+    <button class="finder-close" type="button" data-finder-close aria-label="Close file finder">&times;</button>
+  </div>
+  <label class="visually-hidden" for="finder-input">Search files by name or path</label>
+  <input id="finder-input" class="finder-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search file name or path…">
+  <p class="finder-status" data-finder-status role="status" aria-live="polite"></p>
+  <ul class="finder-results" data-finder-results role="listbox" aria-label="Matching files"></ul>
+</dialog>
+<div class="visually-hidden" role="status" aria-live="polite" data-live></div>
+<script src="{{.AssetsPrefix}}/ui.js" defer></script>
+</body>
+</html>
+{{end}}
+
+{{define "crumbs"}}<nav class="crumbs-row" aria-label="Breadcrumb">
+{{if .Home}}<a class="home" href="{{.Home}}">&larr; Home</a>{{if .Crumbs}}<span class="sep" aria-hidden="true">/</span>{{end}}{{end}}{{range $i, $c := .Crumbs}}{{if $i}}<span class="sep" aria-hidden="true">/</span>{{end}}{{if $c.Current}}<span aria-current="page">{{$c.Name}}</span>{{else}}<a href="{{$c.URL}}">{{$c.Name}}</a>{{end}}{{end}}
+</nav>{{end}}
+
+{{define "tabs"}}<nav class="tabs" aria-label="Repository sections">
+  <a{{if eq .Active "files"}} class="active" aria-current="page"{{end}} href="{{.FilesURL}}">Files</a>
+  {{if .ShowCommits}}<a{{if eq .Active "commits"}} class="active" aria-current="page"{{end}} href="{{.CommitsURL}}">Commits</a>{{end}}
+  {{if .ShowTags}}<a{{if eq .Active "tags"}} class="active" aria-current="page"{{end}} href="{{.TagsURL}}">Tags</a>{{end}}
+  {{if .ShowBranches}}<a{{if eq .Active "branches"}} class="active" aria-current="page"{{end}} href="{{.BranchesURL}}">Branches</a>{{end}}
+</nav>{{end}}
+
+{{define "branchpicker"}}{{if gt (len .Branches) 1}}<details class="ref-picker"><summary>Branch: <code>{{.Branch}}</code></summary><ul>{{range .Branches}}<li>{{if .URL}}<a href="{{.URL}}">{{.Name}}</a>{{else}}<span>{{.Name}}</span>{{end}}{{if .Note}} <span class="muted">({{.Note}})</span>{{end}}{{if .Current}} <span class="badge">current</span>{{end}}</li>{{end}}</ul></details>{{end}}{{end}}
+
+{{define "readme"}}{{if .HasReadme}}<section class="readme" aria-label="README">
+  <p class="readme-label"><a href="{{.ReadmeURL}}">{{.ReadmeName}}</a>{{if .ReadmeTruncated}} <span class="warn">(truncated to the configured README limit)</span>{{end}}</p>
+  {{.Readme}}
+</section>{{end}}{{end}}
+
+{{define "fileRows"}}{{range .}}<tr>
+  <td class="fname"><a href="{{.URL}}"{{if eq .Kind "dir"}} class="dir"{{end}}>{{.DisplayName}}{{if eq .Kind "dir"}}<span class="slash" aria-hidden="true">/</span>{{end}}</a>{{if eq .Kind "symlink"}} <span class="badge">symlink</span>{{else if eq .Kind "submodule"}} <span class="badge">submodule</span>{{end}}{{if .Size}} <span class="fsize">{{.Size}}</span>{{end}}</td>
+  <td class="fmsg">{{if .LastURL}}<a href="{{.LastURL}}">{{.Msg}}</a>{{else}}{{.Msg}}{{end}}</td>
+  <td class="fwhen">{{if .WhenISO}}<time datetime="{{.WhenISO}}" title="{{.When}}">{{.When}}</time>{{end}}</td>
+</tr>{{end}}{{end}}

@@ -1,3 +1,11 @@
-stativ
-www/
-*.zip
+/stativ
+/www/
+/www.stativ-manifest.json
+/_build/
+/build/
+*.stativ-manifest.json
+*.stativ.lock
+/coverage.out
+/dist/
+/result
+/tests/browser/node_modules/

@@ -1,0 +1,41 @@
+name: Bug report
+description: Report reproducible incorrect behavior in stativ.
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include private repository contents, credentials or secrets.
+        For security vulnerabilities, follow SECURITY.md instead of filing a public issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Exact commands, flags, TSV snippet and a minimal synthetic repository or file list.
+      placeholder: |
+        stativ ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: stativ version / commit
+      description: Output of `stativ --version` or the commit hash.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS/architecture, Go version (if built from source), Git version.
+    validations:
+      required: true
